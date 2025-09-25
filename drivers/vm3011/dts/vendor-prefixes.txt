@@ -1,0 +1,4 @@
+# Device tree binding vendor prefix registry for VM3011 module
+# This file adds the vesper vendor prefix for VM3011 support
+
+vesper	Vesper Technologies Inc.

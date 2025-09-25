@@ -3,6 +3,9 @@ cmake_minimum_required(VERSION 3.13.1)
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Add VM3011 driver module (same as working project)
+list(APPEND ZEPHYR_EXTRA_MODULES ${CMAKE_CURRENT_SOURCE_DIR}/drivers/vm3011)
+
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 
 project(example-standalone-inferencing-zephyr)
@@ -39,3 +42,4 @@ list(APPEND SOURCE_FILES ${MODEL_FILES})
 # add all sources to the project
 target_sources(app PRIVATE ${SOURCE_FILES})
 target_sources(app PRIVATE src/main.cpp)
+target_sources(app PRIVATE src/ei_microphone_zephyr_fixed.cpp)

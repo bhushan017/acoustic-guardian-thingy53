@@ -1,0 +1,133 @@
+# VM3011 Digital MEMS Microphone
+
+
+menuconfig VM3011
+	bool "VM3011 dmic"
+	select I2C
+	select NRFX_PDM
+	select SENSOR #Needed to enable the SENS_PWR_CTRL of THINGY:53
+	help
+	  Enable driver for VM3011 Digital MEMS Microphone.
+
+if VM3011
+
+config VM3011_MONO
+	bool "MONO or STEREO configuration"
+	default y
+	help
+	  Select y if MONO
+	  Select n if STEREO
+
+config VM3011_PDM_BUFFER_SIZE
+	int "Sampling buffer size"
+	default 16000
+	range 1 32767
+	help
+	  Buffer size in 16-bit words.
+	  The value 32767 is equal to the NRFX_PDM
+	  maximum PDM buffer size allowed by the driver.
+
+config VM3011_INT
+	bool "Enable the DOUT interrupt"
+	default y
+	help
+	   The device is placed in ZPL mode by default.
+	   In ZPL mode, the DOUT pin interrupt is raised when 
+	   an acoustic input exceeds the WoS (Wake on Sound) 
+	   threshold. 
+
+config VM3011_WOS_DOUT_THRESHOLD
+	int "Margin to DOUT threshold"
+	default 1
+	range 1 7
+	help
+	   Select the margin threshold above the average accoustic
+	   noise level, which triggers the DOUT pin. 
+	   1 -- 2x -- 6.0 dBSPL
+	   2 -- 3x -- 9.5 dBSPL
+	   3 -- 4x -- 12.0 dBSPL
+	   4 -- 5x -- 14.0 dBSPL
+	   5 -- 6x -- 15.5 dBSPL
+	   6 -- 7x -- 16.8 dBSPL
+	   7 -- 8x -- 18.0 dBSPL
+
+config VM3011_WOS_PGA_GAIN
+	int "PGA gain in dB"
+	default 21
+	range 0 31
+	help
+	   Configures the PGA gain from 0-31 dB (default is 21dB).
+	   0dB == WOS_PGA_GAIN[4:0]=00000
+	   1dB == WOS_PGA_GAIN[4:0]=00001
+	   ...
+	   31dB == WOS_PGA_GAIN[4:0]=11111
+	
+config VM3011_WOS_FILTER_LPF
+	int "Bandpass filter - LPF"
+	default 0
+	range 0 3
+	help
+	   Select the frequency range for the low-pass filter (LPF).
+	   0 -- 5kHz   
+	   1 -- 8kHz  
+	   2 -- 10kHz  
+	   3 -- 15kHz 
+	   
+config VM3011_WOS_FILTER_HPF
+	int "Bandpass filter - HPF"
+	default 0
+	range 0 3
+	help
+	   Select the frequency range for the high-pass filter (HPF).
+	   0 -- 50Hz   
+	   1 -- 100Hz  
+	   2 -- 200Hz  
+	   3 -- 400Hz 
+
+config VM3011_WOS_FAST_MODE
+	int "Fast detection mode"
+	default 0
+	range 0 3
+	help
+	   Configures the fast mode counter which detects 
+	   how many times a sound event has to occur to trigger
+	   the DOUT wake-up pin.
+	   0 -- 1 times
+	   1 -- 2 times
+	   2 -- 3 times
+	   3 -- 4 times
+
+config VM3011_WOS_PGA_MIN_THR
+	int "PGA minimum threshold"
+	default 0
+	range 0 31
+	help
+	   Configures the minimum peak amplitude threshold 
+	   for audio that should be considered as a wake-on-sound 
+	   event.
+
+config VM3011_WOS_PGA_MAX_THR
+	int "PGA maximum threshold"
+	default 31
+	range 0 31
+	help
+	   Configures the maximum peak amplitude threshold 
+	   for audio that should be considered as a wake-on-sound 
+	   event.
+
+config VM3011_WOS_RMS_LPF
+	int "WOS RMS LPF configuration"
+	default 0
+	range 0 1
+	help
+	   Configures the Wake-on-Sound RMS Low-Pass Filter.
+	   0 -- Disabled
+	   1 -- Enabled
+
+config VM3011_WDT_ENABLE
+	bool "Enable watchdog timer"
+	default n
+	help
+	   Enable the VM3011 watchdog timer functionality.
+
+endif # VM3011

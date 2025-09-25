@@ -1,0 +1,150 @@
+# VM3011 Digital MEMS Microphone
+
+
+menuconfig VM3011
+	bool "VM3011 dmic"
+	select I2C
+	select NRFX_PDM
+	select SENSOR #Needed to enable the SENS_PWR_CTRL of THINGY:53
+	help
+	  Enable driver for VM3011 Digital MEMS Microphone.
+
+if VM3011
+
+config VM3011_MONO
+	bool "MONO or STEREO configuration"
+	default y
+	help
+	  Select y if MONO
+	  Select n if STEREO
+
+config VM3011_PDM_BUFFER_SIZE
+	int "PDM data buffer size"
+	range 1024 16384
+	default 4000
+	help
+	  Size of PDM data buffer in samples.
+
+config VM3011_POLL_INTERVAL
+	int "Poll interval in ms"
+	range 1 1000
+	default 100
+	help
+	  Poll interval for reading data in ms.
+
+config VM3011_THREAD_PRIORITY
+	int "VM3011 thread priority"
+	range 1 15
+	default 10
+	help
+	  Priority of VM3011 thread.
+
+config VM3011_THREAD_STACK_SIZE
+	int "VM3011 thread stack size"
+	range 1024 8192
+	default 2048
+	help
+	  Stack size for VM3011 thread.
+
+config VM3011_ENABLE_POWER_MANAGEMENT
+	bool "Enable power management"
+	default y
+	help
+	  Enable power management for VM3011.
+
+config VM3011_LOG_LEVEL
+	int "VM3011 log level"
+	range 0 4
+	default 3
+	help
+	  Log level for VM3011 driver.
+	  0 = OFF, 1 = ERROR, 2 = WARNING, 3 = INFO, 4 = DEBUG
+
+config VM3011_INIT_PRIORITY
+	int "VM3011 initialization priority"
+	range 1 99
+	default 80
+	help
+	  VM3011 device initialization priority.
+
+config VM3011_DEVICE_NAME
+	string "VM3011 device name"
+	default "VM3011"
+	help
+	  VM3011 device name.
+
+config VM3011_SAMPLE_RATE
+	int "Sample rate"
+	range 8000 48000
+	default 16000
+	help
+	  Sample rate in Hz.
+
+config VM3011_SAMPLE_WIDTH
+	int "Sample width"
+	range 8 32
+	default 16
+	help
+	  Sample width in bits.
+
+config VM3011_CHANNELS
+	int "Number of channels"
+	range 1 8
+	default 1
+	help
+	  Number of channels.
+
+config VM3011_QUEUE_SIZE
+	int "Audio queue size"
+	range 2 16
+	default 4
+	help
+	  Number of audio buffers in queue.
+
+config VM3011_ENABLE_SHELL
+	bool "Enable VM3011 shell commands"
+	depends on SHELL
+	default y if SHELL
+	help
+	  Enable VM3011 shell commands for debugging.
+
+config VM3011_ENABLE_STATS
+	bool "Enable VM3011 statistics"
+	default y
+	help
+	  Enable VM3011 statistics collection.
+
+config VM3011_MAX_READ_SIZE
+	int "Maximum read size"
+	range 256 8192
+	default 4000
+	help
+	  Maximum number of samples to read at once.
+
+config VM3011_I2C_ADDR
+	hex "VM3011 I2C address"
+	range 0x00 0xFF
+	default 0x60
+	help
+	  VM3011 I2C device address.
+
+config VM3011_I2C_SPEED
+	int "I2C bus speed"
+	range 100000 3400000
+	default 400000
+	help
+	  I2C bus speed in Hz.
+
+config VM3011_ENABLE_DMA
+	bool "Enable DMA support"
+	default y
+	help
+	  Enable DMA support for better performance.
+
+config VM3011_DEBUG
+	bool "Enable debug output"
+	default n
+	help
+	  Enable debug output for VM3011 driver.
+
+endif # VM3011
