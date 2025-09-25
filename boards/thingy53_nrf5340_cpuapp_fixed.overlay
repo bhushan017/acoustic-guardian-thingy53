@@ -1,0 +1,93 @@
+/* The Clear BSD License
+ *
+ * Copyright (c) 2025 EdgeImpulse Inc.
+ * All rights reserved.
+ *
+ * VM3011 microphone configuration for Thingy53 - WORKING VERSION FROM v2.4.0 PROJECT
+ */
+
+&i2c1 {
+    clock-frequency = <I2C_BITRATE_FAST>;
+    vm3011: vm3011@60  {
+        compatible = "vesper,vm3011";
+        label = "VM3011";
+        reg = <0x60>;
+        clk-pin = <41>;
+        data-pin = <27>;
+        dout-gpios = <&gpio0 25 GPIO_ACTIVE_HIGH>;
+    };
+};
+
+/ {
+	npm1100_force_pwm_mode: npm1100_force_pwm_mode {
+		status = "okay";
+	};
+
+	chosen {
+		zephyr,console = &cdc_acm_uart0;
+		zephyr,shell-uart = &cdc_acm_uart0;
+	};
+
+	aliases {
+		mic0 = &i2c1;
+	};
+
+	/* Flash partition configuration */
+	soc {
+		nordic_ram_flash_controller: nordic_ram-flash-controller@0 {
+			compatible = "zephyr,sim-flash";
+			reg = <0x00000000 DT_SIZE_K(40)>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+			erase-value = <0xff>;
+			label = "nordic_ram_flash_flash_controller";
+
+			flash_sim0: flash_sim@0 {
+				status = "okay";
+				compatible = "soc-nv-flash";
+				label = "simulated_flash";
+				erase-block-size = <4096>;
+				write-block-size = <4>;
+				reg = <0x00000000 DT_SIZE_K(256)>;
+
+				partitions {
+					compatible = "fixed-partitions";
+					#address-cells = <1>;
+					#size-cells = <1>;
+
+					slot0_ns_partition: partition@0 {
+						label = "image-0-nonsecure";
+						reg = <0x00000000 0x00040000>;
+					};
+
+					slot0_partition: partition@40000 {
+						label = "image-0";
+						reg = <0x00040000 0x00000000>;
+					};
+
+					slot1_partition: partition@40000 {
+						label = "image-1";
+						reg = <0x00040000 0x00000000>;
+					};
+
+					scratch_partition: partition@80000 {
+						label = "image-scratch";
+						reg = <0x00080000 0x0001e000>;
+					};
+
+					storage_partition: partition@9e000 {
+						label = "storage";
+						reg = <0x0009e000 0x00002000>;
+					};
+				};
+			};
+		};
+	};
+};
+
+&zephyr_udc0 {
+	cdc_acm_uart0: cdc_acm_uart0 {
+		compatible = "zephyr,cdc-acm-uart";
+		label = "CDC_ACM_0";
+	};
+};

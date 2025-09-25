@@ -1,0 +1,29 @@
+/*
+ * Copyright (c) 2021 Nordic Semiconductor ASA
+ * SPDX-License-Identifier: LicenseRef-Nordic-5-Clause
+ * 
+ * Minimal device tree overlay for VM3011 microphone on Thingy53
+ */
+
+/ {
+	chosen {
+		nordic,pm-ext-flash = &mx25r64;
+	};
+
+	aliases {
+		sw0 = &button0;
+		mcuboot-button0 = &button0;
+		mcuboot-led0 = &led0;
+		watchdog0 = &wdt0;
+	};
+};
+
+/* Enable GPIO for VM3011 microphone power control (P0.25) */
+&gpio0 {
+	status = "okay";
+};
+
+/* Configure external flash for Edge Impulse model storage */
+&mx25r64 {
+	status = "okay";
+};

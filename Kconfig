@@ -1,0 +1,9 @@
+# Main project Kconfig
+
+# Main application config
+module = MAIN_APP
+module-str = main_app
+source "subsys/logging/Kconfig.template.log_config"
+
+# Source main Zephyr Kconfig - CRITICAL: This loads all base Zephyr symbols
+source "Kconfig.zephyr"
