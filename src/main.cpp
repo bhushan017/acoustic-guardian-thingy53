@@ -37,94 +37,48 @@ static K_SEM_DEFINE(audio_ready_sem, 0, 1);
  * @brief Dedicated audio capture thread - runs continuously
  */
 static void audio_capture_thread(void) {
-    // IMMEDIATE THREAD ENTRY DEBUG
-    printk("CAPTURE: ========== THREAD STARTED ==========\n");
-    k_sleep(K_MSEC(10)); // Ensure printk output
-    
     uint32_t n_samples = EI_CLASSIFIER_SLICE_SIZE;
     uint32_t slice_time_ms = (uint32_t)((float)n_samples / EI_CLASSIFIER_FREQUENCY * 1000.0f);
     
     LOG_INF("🎙️  Audio capture thread started - slice size: %d samples", n_samples);
     
-    uint32_t capture_count = 0;
     while (forest_monitoring_active) {
-        capture_count++;
-        printk("CAPTURE: Thread loop #%u starting (monitoring_active=%s)\n", 
-               capture_count, forest_monitoring_active ? "true" : "false");
-        
         // Visual indicator - Green LED flash before audio capture
-        printk("CAPTURE: Setting green LED on...\n");
         gpio_pin_set_dt(&led1, 1);
         k_sleep(K_MSEC(50));
-        printk("CAPTURE: Setting green LED off...\n");
         gpio_pin_set_dt(&led1, 0);
-        
-        printk("CAPTURE: Starting audio capture #%u...\n", capture_count);
-        printk("CAPTURE: About to call ei_microphone_inference_start(%u, %u)...\n", n_samples, slice_time_ms);
-        
-        // PRE-FUNCTION DEBUG MARKERS
-        printk("CAPTURE: ========== CALLING MICROPHONE START ==========\n");
-        k_sleep(K_MSEC(10)); // Ensure printk output
         
         // Capture audio slice from VM3011
         bool mic_start_result = ei_microphone_inference_start(n_samples, slice_time_ms);
-        
-        printk("CAPTURE: ========== MICROPHONE START RETURNED ==========\n");
-        printk("CAPTURE: ei_microphone_inference_start returned: %s\n", mic_start_result ? "true" : "false");
-        
         if (mic_start_result == false) {
             LOG_ERR("Audio capture failed - retrying...");
             k_sleep(K_MSEC(100));
             continue;
         }
         
-        // Wait for actual audio buffer to be ready (event-driven, not time-based)
-        printk("CAPTURE: Audio capture started successfully, waiting for buffer ready signal (capture #%u)...\n", 
-               capture_count);
-        
-        // Poll for buffer ready instead of fixed time wait - much more reliable!
+        // Poll for buffer ready
         uint32_t poll_count = 0;
-        uint32_t max_polls = 100; // 10 second timeout (100ms * 100)
-        printk("CAPTURE: Polling for buffer ready (is_recording=%s)...\n", 
-               ei_microphone_inference_is_recording() ? "true" : "false");
-        
+        uint32_t max_polls = 100; // 10 second timeout
         while (ei_microphone_inference_is_recording() && poll_count < max_polls) {
-            k_sleep(K_MSEC(100)); // Check every 100ms
+            k_sleep(K_MSEC(100));
             poll_count++;
-            if (poll_count % 5 == 0) { // Log every 500ms
-                printk("CAPTURE: Still waiting for buffer ready (poll #%u, is_recording=%s)\n", 
-                       poll_count, ei_microphone_inference_is_recording() ? "true" : "false");
-            }
         }
         
         if (poll_count >= max_polls) {
-            printk("CAPTURE: WARNING - Buffer ready timeout after %u polls\n", poll_count);
             LOG_ERR("Audio buffer ready timeout - skipping this capture");
-            // Don't signal processing thread on timeout
         } else {
-            printk("CAPTURE: Buffer ready after %u polls (%ums) - audio data available!\n", 
-                   poll_count, poll_count * 100);
-            
-            // CRITICAL: Only signal processing thread when buffer is actually ready!
-            printk("CAPTURE: Audio ready, signaling processing thread...\n");
+            // Signal processing thread when buffer is ready
             audio_buffer_ready = true;
             k_sem_give(&audio_ready_sem);
-            printk("CAPTURE: Semaphore given to processing thread\n");
             
-            // CRITICAL: Wait for processing thread to consume the audio data before cleanup
-            printk("CAPTURE: Waiting for processing thread to complete inference...\n");
+            // Wait for processing thread to consume the audio data
             while (audio_buffer_ready) {
-                k_sleep(K_MSEC(10)); // Wait for processing thread to set audio_buffer_ready = false
+                k_sleep(K_MSEC(10));
             }
-            printk("CAPTURE: Processing thread completed, proceeding with cleanup\n");
         }
         
-        // Clean up for next capture (only after processing is done)
-        printk("CAPTURE: About to call ei_microphone_inference_end()...\n");
+        // Clean up for next capture
         ei_microphone_inference_end();
-        printk("CAPTURE: Capture #%u complete, sleeping 50ms...\n", capture_count);
-        
-        // Audio capture rate (independent of processing)
         k_sleep(K_MSEC(50)); // 20Hz audio capture rate
     }
     
@@ -190,8 +144,8 @@ static void process_threat_detection(ei_impulse_result_t *result) {
         gpio_pin_set_dt(&led2, 0);
     }
     
-    // Periodic status update
-    if (total_inferences % 50 == 0) { // Every ~50 seconds at 1Hz inference
+    // Periodic status update every 100 inferences
+    if (total_inferences % 100 == 0) {
         LOG_INF("Forest Monitor Status: %d inferences, %d gunshots, %d chainsaws detected",
                 total_inferences, gunshot_detections, chainsaw_detections);
     }
@@ -214,24 +168,16 @@ static void audio_processing_thread_entry(void *arg1, void *arg2, void *arg3) {
     LOG_INF("🧠 Audio Processing Thread Started - ML Inference Engine");
     
     while (forest_monitoring_active) {
-        printk("PROCESSING: Waiting for audio data (timeout 1000ms)...\n");
-        
         // Wait for audio data to be ready
         if (k_sem_take(&audio_ready_sem, K_MSEC(1000)) != 0) {
-            // Timeout - no audio data available, continue waiting
-            printk("PROCESSING: Timeout waiting for audio data, retrying...\n");
             continue;
         }
         
-        printk("PROCESSING: Received semaphore signal\n");
-        
         if (!audio_buffer_ready) {
-            printk("PROCESSING: Spurious wakeup - audio_buffer_ready is false\n");
             continue;  // Spurious wakeup
         }
         
         total_inferences++;
-        printk("PROCESSING: Starting inference #%u\n", total_inferences);
         
         // Visual indicator - Blue LED double flash before ML inference
         gpio_pin_set_dt(&led2, 1);
@@ -259,9 +205,8 @@ static void audio_processing_thread_entry(void *arg1, void *arg2, void *arg3) {
         if (ei_ret == EI_IMPULSE_OK) {
             // Process results for forest threats
             process_threat_detection(&result);
-            printk("DEBUG: Inference #%u completed successfully\n", total_inferences);
         } else {
-            LOG_ERR("Inference #%u failed with error: %d", total_inferences, ei_ret);
+            LOG_ERR("Inference failed with error: %d", ei_ret);
         }
         
         // Turn off processing LED
@@ -269,8 +214,6 @@ static void audio_processing_thread_entry(void *arg1, void *arg2, void *arg3) {
         
         // Mark audio buffer as consumed
         audio_buffer_ready = false;
-        
-        // Brief processing indicator
         k_sleep(K_MSEC(10));
     }
     
