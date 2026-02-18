@@ -145,6 +145,16 @@ pip3 install west
 west build -b thingy53_nrf5340_cpuapp --pristine
 ```
 
+**Warning: "No SOURCES given to Zephyr library: drivers__audio"**
+- This warning has been fixed in recent versions
+- The project uses the custom VM3011 driver, not the Zephyr audio subsystem
+- Ensure `CONFIG_VM3011=y` is set and `CONFIG_AUDIO=y` is not present in `prj.conf`
+
+**Warning: "Deprecated symbol BOARD_ENABLE_CPUNET is enabled"**
+- This is a harmless warning from the NCS v2.9.2 build system for nRF5340 dual-core boards
+- It does not affect functionality and will be addressed in future NCS versions
+- No action required in application code
+
 ### Runtime Issues
 
 **No audio capture**
