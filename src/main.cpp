@@ -98,43 +98,64 @@ static void process_threat_detection(ei_impulse_result_t *result) {
         const char* label = ei_classifier_inferencing_categories[i];
         float confidence = result->classification[i].value;
         
+        LOG_DBG("  [%d] %s = %.1f%%", i, label, confidence * 100.0f);  // DEBUG each class
+        
         if (strstr(label, "gunshot") || strstr(label, "gun") || strstr(label, "shot")) {
             gunshot_confidence = confidence;
         } else if (strstr(label, "chainsaw") || strstr(label, "saw") || strstr(label, "cutting")) {
             chainsaw_confidence = confidence;
-        } else if (strstr(label, "background") || strstr(label, "_background")) {
+        } else if (strstr(label, "background") || strstr(label, "_background") || 
+                   strstr(label, "unknown") || strstr(label, "noise")) {
+            // v1.0 uses "background", v11 uses "unknown" - support both
             background_confidence = confidence;
         }
     }
     
     // Threat detection thresholds for forest monitoring
-    const float GUNSHOT_THRESHOLD = 0.7f;  // 70% confidence for gunshot alert
-    const float CHAINSAW_THRESHOLD = 0.65f; // 65% confidence for chainsaw alert
+    // TUNING KNOB: Adjust THRESHOLD and rebuild to test
+    const float THRESHOLD = 0.65f;  // 65% = moderate sensitivity
+    // Test values: 0.5=aggressive, 0.65=moderate, 0.8=conservative
     
-    // Critical threat detection - GUNSHOT
-    if (gunshot_confidence > GUNSHOT_THRESHOLD) {
-        gunshot_detections++;
-        LOG_WRN("🚨 GUNSHOT DETECTED! Confidence: %.1f%% (#%d)", 
-                gunshot_confidence * 100.0f, gunshot_detections);
-        
-        // CRITICAL ALERT - Flash red LED rapidly
-        for (int i = 0; i < 10; i++) {
-            gpio_pin_set_dt(&led0, 1);
-            k_sleep(K_MSEC(100));
-            gpio_pin_set_dt(&led0, 0);
-            k_sleep(K_MSEC(100));
+    // Log EVERY inference for debugging (show confidence scores)
+    float max_confidence = 0.0f;
+    const char* max_label = "unknown";
+    for (size_t i = 0; i < EI_CLASSIFIER_LABEL_COUNT; i++) {
+        if (result->classification[i].value > max_confidence) {
+            max_confidence = result->classification[i].value;
+            max_label = ei_classifier_inferencing_categories[i];
         }
     }
-    // Illegal logging detection - CHAINSAW  
-    else if (chainsaw_confidence > CHAINSAW_THRESHOLD) {
-        chainsaw_detections++;
-        LOG_WRN("🪓 CHAINSAW DETECTED! Confidence: %.1f%% (#%d)", 
-                chainsaw_confidence * 100.0f, chainsaw_detections);
-        
-        // LOGGING ALERT - Steady red LED
-        gpio_pin_set_dt(&led0, 1);
-        gpio_pin_set_dt(&led1, 0);
-        gpio_pin_set_dt(&led2, 0);
+    LOG_INF("[#%d] TopClass=%s(%.0f%%) G=%.0f%% C=%.0f%% U=%.0f%% |Threshold=%.0f%%",
+            total_inferences + 1, max_label, max_confidence * 100.0f, 
+            gunshot_confidence * 100.0f, chainsaw_confidence * 100.0f,
+            background_confidence * 100.0f, THRESHOLD * 100.0f);
+    
+    // Critical threat detection - ONLY alert on DOMINANT class (highest confidence)
+    // Prevents chainsaw from triggering gunshot alert if both scores are high
+    if (max_confidence > THRESHOLD) {
+        if (strstr(max_label, "gunshot") || strstr(max_label, "gun") || strstr(max_label, "shot")) {
+            gunshot_detections++;
+            LOG_WRN("🚨 GUNSHOT DETECTED! Confidence: %.1f%% (#%d)", 
+                    gunshot_confidence * 100.0f, gunshot_detections);
+            
+            // CRITICAL ALERT - Flash red LED rapidly
+            for (int i = 0; i < 10; i++) {
+                gpio_pin_set_dt(&led0, 1);
+                k_sleep(K_MSEC(100));
+                gpio_pin_set_dt(&led0, 0);
+                k_sleep(K_MSEC(100));
+            }
+        }
+        else if (strstr(max_label, "chainsaw") || strstr(max_label, "saw") || strstr(max_label, "cutting")) {
+            chainsaw_detections++;
+            LOG_WRN("🪓 CHAINSAW DETECTED! Confidence: %.1f%% (#%d)", 
+                    chainsaw_confidence * 100.0f, chainsaw_detections);
+            
+            // LOGGING ALERT - Steady red LED
+            gpio_pin_set_dt(&led0, 1);
+            gpio_pin_set_dt(&led1, 0);
+            gpio_pin_set_dt(&led2, 0);
+        }
     }
     // Normal forest sounds
     else {

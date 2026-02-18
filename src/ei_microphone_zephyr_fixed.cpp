@@ -114,11 +114,12 @@ static bool setup_nrf_pdm_for_inference(void)
     config_pdm.gain_r = NRF_PDM_GAIN_MAXIMUM;
 
     // CRITICAL: Connect and enable PDM interrupt (only once per system boot!)
-    if (!pdm_interrupt_connected) {
-        IRQ_DIRECT_CONNECT(PDM0_IRQn, 6, nrfx_pdm_0_irq_handler, 0);
-        irq_enable(PDM0_IRQn);
-        pdm_interrupt_connected = true;
-    }
+    // NOTE: In Zephyr 2.9.2, nRFx handles IRQ registration automatically through NRFX_IRQN_GET
+    // if (!pdm_interrupt_connected) {
+    //     IRQ_DIRECT_CONNECT(PDM0_IRQn, 6, nrfx_pdm_0_irq_handler, 0);
+    //     irq_enable(PDM0_IRQn);
+    //     pdm_interrupt_connected = true;
+    // }
 
     err = nrfx_pdm_init(&pdm_instance, &config_pdm, inference_samples_callback);
     
